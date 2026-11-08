@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pc-health-guard"
+version = "0.1.0"
+description = "本机报错与文件损坏巡检工具：日志/事件日志扫描 + SHA-256 完整性基线 + 文件格式头校验"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "zhaizhoux" }]
+keywords = ["diagnostics", "integrity", "file-corruption", "event-log", "cli"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: System :: Monitoring",
+]
+
+[project.scripts]
+healthguard = "healthguard.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/zhaizhoux/pc-health-guard"
+Issues = "https://github.com/zhaizhoux/pc-health-guard/issues"
+
+[tool.setuptools]
+packages = ["healthguard"]

@@ -1,0 +1,33 @@
+{
+  "watch_paths": [
+    "~/Documents",
+    "~/Projects"
+  ],
+  "log_paths": [
+    "~/myapp/logs"
+  ],
+  "excludes": [
+    "**/.git/**",
+    "**/node_modules/**",
+    "**/__pycache__/**",
+    "**/.venv/**",
+    "**/AppData/**",
+    "**/.cache/**",
+    "**/.healthguard/**",
+    "**/*.tmp",
+    "**/*.swp"
+  ],
+  "error_patterns": [
+    "\\b(FATAL|CRITICAL|SEVERE|PANIC)\\b",
+    "\\bERROR\\b",
+    "\\bTraceback \\(most recent call last\\)",
+    "\\b(?:disk|filesystem|checksum|CRC)\\s+(?:error|failure|corrupt\\w*)\\b"
+  ],
+  "log_suffixes": [".log", ".txt", ".out", ".err"],
+  "event_log_hours": 24,
+  "max_events": 60,
+  "max_matches": 200,
+  "max_file_mb": 0,
+  "follow_symlinks": false,
+  "check_magic": true
+}
