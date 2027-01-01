@@ -1,9 +1,15 @@
 """报告生成与退出码的单元测试。"""
 
+import io
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+from healthguard.cli import _safe_print
 
 from healthguard.report import (
     exit_code,
@@ -45,6 +51,25 @@ class ReportTests(unittest.TestCase):
             data = json.loads(Path(paths["json"]).read_text(encoding="utf-8"))
             self.assertEqual(data["summary"]["total"], 2)
             self.assertTrue(Path(paths["markdown"]).is_file())
+
+    def test_safe_print_handles_narrow_encoding_stream(self):
+        raw = io.BytesIO()
+        stream = io.TextIOWrapper(raw, encoding="cp1252", errors="strict")
+        _safe_print(render_console(self.report), file=stream)
+        stream.flush()
+        output = raw.getvalue().decode("cp1252")
+        self.assertIn("=" * 68, output)
+
+    def test_cli_magic_succeeds_under_cp1252_io_encoding(self):
+        repo_root = Path(__file__).resolve().parent.parent
+        env = dict(os.environ, PYTHONIOENCODING="cp1252")
+        proc = subprocess.run(
+            [sys.executable, "-m", "healthguard", "magic", "--path", "examples", "--no-report"],
+            cwd=str(repo_root),
+            env=env,
+            capture_output=True,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", errors="replace"))
 
 
 if __name__ == "__main__":

@@ -84,20 +84,42 @@ def _paths(values: List[str], defaults: List[str]) -> List[Path]:
     return expand_paths(list(raw))
 
 
+def _configure_stdio() -> None:
+    """在非 UTF-8 控制台（如 Windows cp1252）中避免中文输出触发 UnicodeEncodeError。"""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
+def _safe_print(text: str, *, file=None) -> None:
+    """安全打印文本，在不支持 UTF-8 且无法 reconfigure 的流上回退替代字符。"""
+    target = sys.stdout if file is None else file
+    try:
+        print(text, file=target)
+    except UnicodeEncodeError:
+        encoding = getattr(target, "encoding", None) or "utf-8"
+        fallback = text.encode(encoding, errors="replace").decode(encoding, errors="replace")
+        print(fallback, file=target)
+
+
 def _emit(args: argparse.Namespace, home: Path, prefix: str, report: Dict[str, object]) -> int:
     saved: Dict[str, str] = {}
     if not getattr(args, "no_report", True):
         directory = Path(args.report_dir).expanduser() if args.report_dir else home / "reports"
         saved = save_report(report, directory, prefix=prefix)
         report["artifacts"] = saved
-        print("[report] %s" % saved["markdown"], file=sys.stderr)
-        print("[report] %s" % saved["json"], file=sys.stderr)
+        _safe_print("[report] %s" % saved["markdown"], file=sys.stderr)
+        _safe_print("[report] %s" % saved["json"], file=sys.stderr)
     if getattr(args, "json", False):
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        _safe_print(json.dumps(report, ensure_ascii=False, indent=2))
     elif not getattr(args, "quiet", False):
-        print(render_console(report))
+        _safe_print(render_console(report))
     code = exit_code(report)
-    print("[exit] %d (0=正常 1=中危 2=高危)" % code, file=sys.stderr)
+    _safe_print("[exit] %d (0=正常 1=中危 2=高危)" % code, file=sys.stderr)
     return code
 
 
@@ -249,13 +271,14 @@ def cmd_scan(args, cfg: Config, home: Path) -> int:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    _configure_stdio()
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
         cfg = load_config(args.config)
         home = state_dir(args.state_dir)
     except (OSError, ValueError) as exc:
-        print("配置错误: %s" % exc, file=sys.stderr)
+        _safe_print("配置错误: %s" % exc, file=sys.stderr)
         return 3
 
     handlers = {
@@ -268,7 +291,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         return handlers[args.command](args, cfg, home)
     except KeyboardInterrupt:
-        print("已中断", file=sys.stderr)
+        _safe_print("已中断", file=sys.stderr)
         return 3
 
 
